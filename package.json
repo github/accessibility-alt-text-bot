@@ -24,7 +24,7 @@
         "markdownlint": "^0.42.2"
     },
     "devDependencies": {
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "overrides": {
         "postcss": "8.5.23"
