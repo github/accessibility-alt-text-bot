@@ -154,3 +154,9 @@ test("no-default-alt-text: should not return errors", async () => {
   result = await validate("```![Image]()```");
   expect(result).toBe("");
 });
+
+test("uses the default rules when the action passes an empty config", () => {
+  expect(validate("![]()", "")).toBe(
+    "- Images should have alternate text (alt text) at line 1"
+  );
+});
