@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -17,13 +18,23 @@ const queriesPath = join(
   "queries.sh",
 );
 
-const runShell = (body) => {
+const fork = {
+  repository: { id: 1 },
+  pull_request: { head: { repo: { id: 2, fork: true } } },
+};
+
+const runShell = (
+  body,
+  { event = fork, name = "pull_request", actor = "user" } = {},
+) => {
   const temporaryDirectory = mkdtempSync(
     join(tmpdir(), "accessibility-alt-text-bot-"),
   );
   const summaryPath = join(temporaryDirectory, "summary.md");
 
   try {
+    const eventPath = join(temporaryDirectory, "event.json");
+    writeFileSync(eventPath, JSON.stringify(event));
     const result = spawnSync(
       "bash",
       [
@@ -35,7 +46,11 @@ const runShell = (body) => {
       {
         encoding: "utf8",
         env: {
-          ...process.env,
+          PATH: process.env.PATH,
+          TMPDIR: temporaryDirectory,
+          GITHUB_EVENT_PATH: eventPath,
+          GITHUB_EVENT_NAME: name,
+          GITHUB_ACTOR: actor,
           GITHUB_STEP_SUMMARY: summaryPath,
           TEST_MESSAGE: "Complete fallback message\nwith a second line.",
         },
@@ -80,6 +95,61 @@ describe("postCommentWithFallback", () => {
     expect(result.stderr).toBe("");
     expect(summary).toContain("# Accessibility alt text bot");
     expect(summary).toContain("Complete fallback message\nwith a second line.");
+  });
+
+  const denied = `
+    postCommentWithFallback "$TEST_MESSAGE" bash -c \
+      'printf "Resource not accessible by integration" >&2; exit 23'
+  `;
+
+  test.each([
+    ["same repository", {
+      event: { repository: { id: 1 }, pull_request: { head: { repo: { id: 1, fork: true } } } },
+    }],
+    ["unknown repository", { event: {} }],
+    ["a different repository without the fork flag", {
+      event: { repository: { id: 1 }, pull_request: { head: { repo: { id: 2 } } } },
+    }],
+    ["issue", { name: "issues" }],
+    ["issue comment", { name: "issue_comment" }],
+    ["pull request target", { name: "pull_request_target" }],
+  ])("does not hide permission errors for %s", (_, context) => {
+    const { result, summary } = runShell(denied, context);
+    expect(result.status).toBe(23);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toBe("Resource not accessible by integration");
+    expect(summary).toBeUndefined();
+  });
+
+  test("reports a denied comment on a Dependabot pull request", () => {
+    const { result, summary } = runShell(denied, {
+      actor: "dependabot[bot]",
+      event: { repository: { id: 1 }, pull_request: { head: { repo: { id: 1 } } } },
+    });
+    expect(result.status).toBe(0);
+    expect(summary).toContain("Complete fallback message");
+  });
+
+  test.each([0, 17])("keeps stdout and stderr separate on exit %i", (code) => {
+    const { result, summary } = runShell(`
+      postCommentWithFallback "$TEST_MESSAGE" bash -c \
+        'printf "data"; printf "warning\\n\\n" >&2; exit ${code}'
+    `);
+    expect(result.status).toBe(code);
+    expect(result.stdout).toBe("data");
+    expect(result.stderr).toBe("warning\n\n");
+    expect(summary).toBeUndefined();
+  });
+
+  test("does not infer a permission error from stdout", () => {
+    const { result, summary } = runShell(`
+      postCommentWithFallback "$TEST_MESSAGE" bash -c \
+        'printf "Resource not accessible by integration"; exit 13'
+    `);
+    expect(result.status).toBe(13);
+    expect(result.stdout).toBe("Resource not accessible by integration");
+    expect(result.stderr).toBe("");
+    expect(summary).toBeUndefined();
   });
 
   test("preserves unexpected failures", () => {
