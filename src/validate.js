@@ -5,14 +5,13 @@ import { load } from "js-yaml";
 const markdownItFactory = () => markdownIt({ html: true });
 
 export const validate = (markdown, config) => {
-  const configObject = load(config);
   return (
     lint({
       strings: {
         content: markdown,
       },
       config: config
-        ? { default: false, ...configObject }
+        ? { default: false, ...load(config) }
         : {
             default: false,
             "no-default-alt-text": true,
