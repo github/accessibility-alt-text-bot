@@ -1,5 +1,5 @@
 name: Test Accessibility-alt-text-bot
-on: 
+on:
   issues:
     types: [opened, edited]
   pull_request:
@@ -18,7 +18,7 @@ jobs:
     if: ${{ !endsWith(github.actor, '[bot]') }}
     steps:
       - name: Check alt text
-        uses: github/accessibility-alt-text-bot@main
+        uses: ./
 permissions:
   contents: read
   pull-requests: write
