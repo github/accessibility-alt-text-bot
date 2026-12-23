@@ -1,6 +1,13 @@
 import { validate } from "./validate.js";
 import { expect, test } from "vitest";
 
+test("empty config uses the default rules", () => {
+  expect(validate("![]()", "")).toBe(
+    "- Images should have alternate text (alt text) at line 1"
+  );
+  expect(validate("![Mona Lisa, the Octocat](cat.png)", "")).toBe("");
+});
+
 test("no-alt-text: should return errors", async () => {
   let result = await validate("![]()");
   expect(result).toBe("- Images should have alternate text (alt text) at line 1");
