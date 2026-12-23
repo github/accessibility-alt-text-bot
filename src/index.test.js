@@ -1,5 +1,25 @@
 import { validate } from "./validate.js";
 import { expect, test } from "vitest";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+test("empty config uses the default rules", () => {
+  expect(validate("![]()", "")).toBe(
+    "- Images should have alternate text (alt text) at line 1"
+  );
+  expect(validate("![Mona Lisa, the Octocat](cat.png)", "")).toBe("");
+});
+
+test("CLI accepts an empty config argument", () => {
+  const result = execFileSync(
+    process.execPath,
+    [fileURLToPath(new URL("./index.js", import.meta.url)), "![]()", ""],
+    { encoding: "utf8" }
+  );
+  expect(result).toBe(
+    "- Images should have alternate text (alt text) at line 1\n"
+  );
+});
 
 test("no-alt-text: should return errors", async () => {
   let result = await validate("![]()");

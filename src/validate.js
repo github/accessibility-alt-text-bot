@@ -5,7 +5,7 @@ import { load } from "js-yaml";
 const markdownItFactory = () => markdownIt({ html: true });
 
 export const validate = (markdown, config) => {
-  const configObject = load(config);
+  const configObject = config ? load(config) : undefined;
   return (
     lint({
       strings: {
