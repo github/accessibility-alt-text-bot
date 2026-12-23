@@ -15,6 +15,8 @@ runs:
       with:
         node-version: 22.12.0
     - run: npm ci
+      shell: bash
+      working-directory: ${{ github.action_path }}
     - name: Runs alt text check and adds comment
       run: |
         source ${{ github.action_path }}/queries.sh
