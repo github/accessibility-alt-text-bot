@@ -18,9 +18,9 @@
     },
     "homepage": "https://github.com/github/accessibility-alt-text-bot#readme",
     "dependencies": {
-        "@github/markdownlint-github": "^0.8.5",
-        "js-yaml": "^5.6.0",
-        "markdown-it": "^15.0.3",
+        "@github/markdownlint-github": "^0.8.6",
+        "js-yaml": "^5.6.1",
+        "markdown-it": "^15.1.1",
         "markdownlint": "^0.42.2"
     },
     "devDependencies": {
